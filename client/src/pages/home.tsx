@@ -24,7 +24,6 @@ export default function Home() {
               </h1>
             </div>
             <nav className="hidden md:flex items-center space-x-6">
-              <a href="#" className="text-slate-300 hover:text-white transition-colors">Gallery</a>
               <a href="#" className="text-slate-300 hover:text-white transition-colors">Pricing</a>
               <a href="#" className="text-slate-300 hover:text-white transition-colors">Help</a>
               <button className="bg-gradient-to-r from-primary to-secondary px-4 py-2 rounded-lg text-white font-medium hover:shadow-lg transition-all">

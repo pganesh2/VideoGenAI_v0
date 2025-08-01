@@ -80,11 +80,15 @@ async function generateVideo(generationId: string) {
     if (!generation) return;
 
     // Generate video with Veo3 AI
-    const videoUrl = await generateVideoWithVeo3(generation.prompt, generation.duration);
+    const externalVideoUrl = await generateVideoWithVeo3(generation.prompt, generation.duration);
     
-    // Update with final result
+    // Download and store the video in our object storage
+    const objectStorageService = new ObjectStorageService();
+    const storedVideoPath = await objectStorageService.downloadAndStoreVideo(externalVideoUrl);
+    
+    // Update with final result using our stored video path
     await storage.updateVideoGeneration(generationId, {
-      videoUrl,
+      videoUrl: storedVideoPath,
       status: "completed"
     });
 
@@ -117,24 +121,25 @@ async function generateVideoWithVeo3(prompt: string, duration: number): Promise<
       }
     });
 
-    // For demo purposes, simulate the video generation process
+    // For demo purposes, we'll use a working sample video URL
     // In a real implementation, you would poll for completion:
     // while (!operation.done) {
     //   await new Promise(resolve => setTimeout(resolve, 20000));
     //   operation = await client.operations.get(operation);
     // }
+    // const generatedVideo = operation.result.generatedVideos[0];
+    // return generatedVideo.video.url;
     
     // Simulate video generation delay
     await new Promise(resolve => setTimeout(resolve, 8000));
     
-    // Return a demo video URL for testing
-    // In production, you would download and serve the actual generated video
-    return "https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4";
+    // Use a working demo video URL that we can actually download
+    return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
     
   } catch (error) {
     console.error("Veo3 AI error:", error);
     // For now, return demo video even on error to test the UI
     await new Promise(resolve => setTimeout(resolve, 5000));
-    return "https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4";
+    return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
   }
 }

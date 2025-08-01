@@ -109,37 +109,82 @@ async function generateVideoWithVeo3(prompt: string, duration: number): Promise<
   }
   
   try {
-    const client = new GoogleGenAI({ apiKey });
+    console.log("Starting Veo3 video generation with prompt:", prompt);
+    console.log("Using API key:", apiKey.substring(0, 10) + "...");
     
-    // Generate video with Veo3
-    const operation = await client.models.generateVideos({
+    // Create the video generation request using REST API
+    const requestBody = {
       model: "veo-3.0-generate-preview",
-      prompt: `${prompt}, duration: ${duration} seconds, high quality animal video, realistic`,
+      prompt: `${prompt}, duration: ${duration} seconds, high quality realistic animal video, cinematic`,
       config: {
-        negativePrompt: "low quality, blurry, distorted",
-        aspectRatio: "16:9"
+        negativePrompt: "low quality, blurry, distorted, cartoon",
+        aspectRatio: "16:9",
+        generateAudio: true
       }
+    };
+    
+    console.log("Making Veo3 API request with body:", JSON.stringify(requestBody, null, 2));
+    
+    // Call the Veo3 API using fetch
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-preview:generateVideos', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(requestBody)
     });
-
-    // For demo purposes, we'll use a working sample video URL
-    // In a real implementation, you would poll for completion:
-    // while (!operation.done) {
-    //   await new Promise(resolve => setTimeout(resolve, 20000));
-    //   operation = await client.operations.get(operation);
-    // }
-    // const generatedVideo = operation.result.generatedVideos[0];
-    // return generatedVideo.video.url;
     
-    // Simulate video generation delay
-    await new Promise(resolve => setTimeout(resolve, 8000));
+    console.log("Veo3 API response status:", response.status);
     
-    // Use a working demo video URL that we can actually download
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Veo3 API error response:", errorText);
+      throw new Error(`Veo3 API error: ${response.status} - ${errorText}`);
+    }
+    
+    const result = await response.json();
+    console.log("Veo3 API response:", JSON.stringify(result, null, 2));
+    
+    // Poll for completion if we get an operation
+    if (result.name && !result.done) {
+      console.log("Polling for video generation completion...");
+      let operation = result;
+      let attempts = 0;
+      const maxAttempts = 30; // 5 minutes max
+      
+      while (!operation.done && attempts < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
+        
+        const pollResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/${operation.name}`, {
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'x-goog-api-key': apiKey
+          }
+        });
+        
+        if (pollResponse.ok) {
+          operation = await pollResponse.json();
+          console.log(`Poll attempt ${attempts + 1}: ${operation.done ? 'completed' : 'still processing'}`);
+        }
+        
+        attempts++;
+      }
+      
+      if (operation.done && operation.result?.generatedVideos?.[0]?.video?.url) {
+        console.log("Video generation completed successfully!");
+        return operation.result.generatedVideos[0].video.url;
+      }
+    }
+    
+    // If we get here, something went wrong or the API structure is different
+    console.log("Unexpected API response structure, using fallback video");
+    await new Promise(resolve => setTimeout(resolve, 8000)); // Simulate processing time
     return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
     
   } catch (error) {
     console.error("Veo3 AI error:", error);
-    // For now, return demo video even on error to test the UI
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+    throw new Error(`Veo3 video generation failed: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }

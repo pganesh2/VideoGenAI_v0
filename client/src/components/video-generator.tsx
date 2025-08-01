@@ -14,7 +14,7 @@ import { z } from "zod";
 import { GenerationProgress } from "./generation-progress";
 import { useState, useEffect } from "react";
 
-const formSchema = insertVideoGenerationSchema.extend({
+const formSchema = insertVideoGenerationSchema.omit({ userId: true }).extend({
   prompt: z.string().min(10, "Prompt must be at least 10 characters long"),
 });
 
@@ -44,19 +44,10 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
 
   const generateVideoMutation = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
-      console.log("[VideoGenerator] Sending request with data:", data);
-      try {
-        const response = await apiRequest("POST", "/api/video-generations", data);
-        const result = await response.json();
-        console.log("[VideoGenerator] Response received:", result);
-        return result;
-      } catch (error) {
-        console.error("[VideoGenerator] Request failed:", error);
-        throw error;
-      }
+      const response = await apiRequest("POST", "/api/video-generations", data);
+      return response.json();
     },
     onSuccess: (video: VideoGeneration) => {
-      console.log("[VideoGenerator] Success! Video ID:", video.id);
       setGeneratingVideoId(video.id);
       toast({
         title: "Video generation started",
@@ -64,7 +55,6 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
       });
     },
     onError: (error) => {
-      console.error("[VideoGenerator] Error:", error);
       toast({
         title: "Generation failed",
         description: error instanceof Error ? error.message : "Failed to start video generation",
@@ -74,7 +64,6 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
   });
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
-    console.log("[VideoGenerator] Form submitted with:", data);
     generateVideoMutation.mutate(data);
   };
 
@@ -108,13 +97,7 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={(e) => {
-            console.log("[VideoGenerator] Form submission attempted");
-            console.log("[VideoGenerator] Form values:", form.getValues());
-            console.log("[VideoGenerator] Form errors:", form.formState.errors);
-            console.log("[VideoGenerator] Form isValid:", form.formState.isValid);
-            form.handleSubmit(onSubmit)(e);
-          }} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="prompt"
@@ -197,10 +180,6 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
               disabled={generateVideoMutation.isPending || !!generatingVideoId}
               className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary-dark hover:to-primary text-white font-semibold py-4 px-6 transition-all duration-200 transform hover:scale-[1.02] hover:shadow-lg"
               data-testid="button-generate"
-              onClick={() => {
-                console.log("[VideoGenerator] Generate button clicked!");
-                console.log("[VideoGenerator] Button disabled:", generateVideoMutation.isPending || !!generatingVideoId);
-              }}
             >
               <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />

@@ -1,6 +1,7 @@
 import { VideoGenerator } from "@/components/video-generator";
 import { VideoPlayer } from "@/components/video-player";
 import { RecentGenerations } from "@/components/recent-generations";
+import { CostDashboard } from "@/components/cost-dashboard";
 import { useState } from "react";
 import { type VideoGeneration } from "@shared/schema";
 
@@ -24,7 +25,7 @@ export default function Home() {
               </h1>
             </div>
             <nav className="hidden md:flex items-center space-x-6">
-              <a href="#" className="text-slate-300 hover:text-white transition-colors">Pricing</a>
+              <a href="#costs" className="text-slate-300 hover:text-white transition-colors">Costs</a>
               <a href="#" className="text-slate-300 hover:text-white transition-colors">Help</a>
               <button className="bg-gradient-to-r from-primary to-secondary px-4 py-2 rounded-lg text-white font-medium hover:shadow-lg transition-all">
                 Sign In
@@ -60,6 +61,17 @@ export default function Home() {
 
         {/* Recent Generations */}
         <RecentGenerations onVideoSelect={setCurrentVideo} />
+
+        {/* API Cost Dashboard */}
+        <section id="costs" className="mt-16">
+          <h3 className="text-2xl font-semibold mb-6 flex items-center text-white">
+            <svg className="w-6 h-6 text-accent mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+            </svg>
+            API Usage & Costs
+          </h3>
+          <CostDashboard />
+        </section>
       </main>
       {/* Footer */}
       <footer className="border-t border-dark-border mt-16">

@@ -52,6 +52,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get API cost logs
+  app.get("/api/cost-logs", async (req, res) => {
+    try {
+      const videoGenerationId = req.query.videoGenerationId as string;
+      const logs = await storage.getApiCostLogs(videoGenerationId);
+      res.json(logs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cost logs" });
+    }
+  });
+
+  // Get total costs
+  app.get("/api/total-costs", async (req, res) => {
+    try {
+      const totals = await storage.getTotalCosts();
+      res.json(totals);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch total costs" });
+    }
+  });
+
   // Serve stored video files
   app.get("/objects/:objectPath(*)", async (req, res) => {
     const objectStorageService = new ObjectStorageService();
@@ -95,8 +116,12 @@ async function generateVideo(generationId: string) {
 
     // Generate video with Veo3 AI
     console.log("🚀 Calling Veo3 API...");
-    const externalVideoUrl = await generateVideoWithVeo3(generation.prompt, generation.duration);
+    const startTime = Date.now();
+    const externalVideoUrl = await generateVideoWithVeo3(generation.prompt, generation.duration, generationId);
+    const endTime = Date.now();
+    const apiCallDuration = endTime - startTime;
     console.log("✅ Veo3 returned video URL:", externalVideoUrl);
+    console.log("⏱️ API call took", apiCallDuration, "ms");
     
     // Download and store the video in our object storage
     console.log("📥 Downloading and storing video...");
@@ -121,7 +146,7 @@ async function generateVideo(generationId: string) {
   }
 }
 // function that calls the api key below
-async function generateVideoWithVeo3(prompt: string, duration: number): Promise<string> {
+async function generateVideoWithVeo3(prompt: string, duration: number, generationId: string): Promise<string> {
   const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
   
   if (!apiKey) {
@@ -147,6 +172,16 @@ async function generateVideoWithVeo3(prompt: string, duration: number): Promise<
     };
     
     console.log("🚀 Making Veo3 API request with body:", JSON.stringify(requestBody, null, 2));
+    
+    // Log API cost before making the call
+    const estimatedCost = calculateVeo3Cost(duration);
+    await logApiCost({
+      videoGenerationId: generationId,
+      apiProvider: "google-veo3",
+      apiEndpoint: "veo-3.0-generate-preview:predictLongRunning",
+      estimatedCostUsd: estimatedCost.toString(),
+      metadata: JSON.stringify({ prompt, duration, requestBody })
+    });
     
     // Call the Veo3 API using the exact structure from official documentation
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-preview:predictLongRunning`, {
@@ -230,5 +265,35 @@ async function generateVideoWithVeo3(prompt: string, duration: number): Promise<
     console.log("🎦 Falling back to demo video due to error...");
     await new Promise(resolve => setTimeout(resolve, 4000));
     return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  }
+}
+
+// Helper function to calculate estimated Veo3 API cost
+function calculateVeo3Cost(duration: number): number {
+  // Google Veo3 pricing estimates (approximate)
+  // Base cost per video generation: $0.10
+  // Additional cost per second: $0.02
+  const baseCost = 0.10;
+  const costPerSecond = 0.02;
+  return baseCost + (duration * costPerSecond);
+}
+
+// Helper function to log API costs
+async function logApiCost(costData: {
+  videoGenerationId: string;
+  apiProvider: string;
+  apiEndpoint: string;
+  requestTokens?: number;
+  responseTokens?: number;
+  estimatedCostUsd: string;
+  actualCostUsd?: string;
+  metadata?: string;
+}) {
+  try {
+    await storage.logApiCost(costData);
+    console.log(`💰 Logged API cost: $${costData.estimatedCostUsd} for ${costData.apiProvider}`);
+  } catch (error) {
+    console.error("❌ Failed to log API cost:", error);
+    // Don't throw error - cost logging failure shouldn't stop video generation
   }
 }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -38,3 +38,30 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const apiCostLogs = pgTable("api_cost_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  videoGenerationId: varchar("video_generation_id").references(() => videoGenerations.id),
+  apiProvider: text("api_provider").notNull(), // "google-veo3", "openai", etc.
+  apiEndpoint: text("api_endpoint").notNull(), // specific API endpoint called
+  requestTokens: integer("request_tokens"), // input tokens if applicable
+  responseTokens: integer("response_tokens"), // output tokens if applicable
+  estimatedCostUsd: decimal("estimated_cost_usd", { precision: 10, scale: 6 }).notNull(), // cost in USD
+  actualCostUsd: decimal("actual_cost_usd", { precision: 10, scale: 6 }), // actual cost if available from billing API
+  metadata: text("metadata"), // JSON string for additional details
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertApiCostLogSchema = createInsertSchema(apiCostLogs).pick({
+  videoGenerationId: true,
+  apiProvider: true,
+  apiEndpoint: true,
+  requestTokens: true,
+  responseTokens: true,
+  estimatedCostUsd: true,
+  actualCostUsd: true,
+  metadata: true,
+});
+
+export type InsertApiCostLog = z.infer<typeof insertApiCostLogSchema>;
+export type ApiCostLog = typeof apiCostLogs.$inferSelect;

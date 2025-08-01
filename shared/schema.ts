@@ -8,11 +8,9 @@ export const videoGenerations = pgTable("video_generations", {
   prompt: text("prompt").notNull(),
   duration: integer("duration").notNull().default(5),
   style: text("style").notNull().default("realistic"),
-  imageUrl: text("image_url"),
   videoUrl: text("video_url"),
   status: text("status").notNull().default("pending"), // pending, generating, completed, failed
-  leonardoTaskId: text("leonardo_task_id"),
-  hailuoTaskId: text("hailuo_task_id"),
+  veoTaskId: text("veo_task_id"),
   errorMessage: text("error_message"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

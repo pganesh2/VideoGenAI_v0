@@ -86,7 +86,7 @@ export default function Home() {
             </div>
           </div>
           <div className="mt-6 pt-6 border-t border-dark-border text-center text-sm text-slate-400">
-            <p>&copy; 2024 AnimalAI. Powered by Leonardo AI and Hailuo AI.</p>
+            <p>&copy; 2024 AnimalAI. Powered by Google Veo3 AI.</p>
           </div>
         </div>
       </footer>

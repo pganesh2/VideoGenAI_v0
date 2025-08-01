@@ -119,4 +119,4 @@ The project uses Vite for fast development with hot module replacement. The back
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License.# AnimalAI

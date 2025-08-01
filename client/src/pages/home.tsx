@@ -39,13 +39,10 @@ export default function Home() {
           </div>
         </div>
       </header>
-
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero Section */}
         <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">
-            Create Amazing Animal Videos
-          </h2>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">Create Amazing AI Videos</h2>
           <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">
             Generate realistic fake animal videos using AI. Simply describe what you want to see and watch your imagination come to life.
           </p>
@@ -65,7 +62,6 @@ export default function Home() {
         {/* Recent Generations */}
         <RecentGenerations onVideoSelect={setCurrentVideo} />
       </main>
-
       {/* Footer */}
       <footer className="border-t border-dark-border mt-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

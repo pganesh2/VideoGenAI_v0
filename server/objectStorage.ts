@@ -67,17 +67,39 @@ export class ObjectStorageService {
   }
 
   // Download video from URL and store it
-  async downloadAndStoreVideo(videoUrl: string): Promise<string> {
+  async downloadAndStoreVideo(videoUrl: string, apiKey?: string): Promise<string> {
     try {
-      const response = await fetch(videoUrl);
+      // Prepare headers for authenticated download if API key is provided
+      const headers: Record<string, string> = {};
+      let finalUrl = videoUrl;
+      
+      if (apiKey && videoUrl.includes('generativelanguage.googleapis.com')) {
+        // Try both header and URL parameter approaches for Google API authentication
+        headers['x-goog-api-key'] = apiKey;
+        headers['Authorization'] = `Bearer ${apiKey}`;
+        
+        // Also try adding the API key as a URL parameter if not already present
+        if (!videoUrl.includes('key=')) {
+          const separator = videoUrl.includes('?') ? '&' : '?';
+          finalUrl = `${videoUrl}${separator}key=${apiKey}`;
+        }
+      }
+
+      console.log(`📥 Downloading video from: ${finalUrl}`);
+      console.log(`🔑 Using headers:`, Object.keys(headers).length > 0 ? Object.keys(headers) : 'No auth headers');
+      
+      const response = await fetch(finalUrl, { headers });
       if (!response.ok) {
+        console.error(`❌ Download failed with status: ${response.status} ${response.statusText}`);
         throw new Error(`Failed to download video: ${response.statusText}`);
       }
 
+      console.log(`✅ Download successful, content length: ${response.headers.get('content-length')} bytes`);
       const arrayBuffer = await response.arrayBuffer();
       const videoBuffer = Buffer.from(arrayBuffer);
       const fileName = `${randomUUID()}.mp4`;
       
+      console.log(`💾 Storing video as: ${fileName}`);
       return await this.storeVideoFile(videoBuffer, fileName);
     } catch (error) {
       console.error("Error downloading and storing video:", error);

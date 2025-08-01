@@ -74,15 +74,9 @@ export class ObjectStorageService {
       let finalUrl = videoUrl;
       
       if (apiKey && videoUrl.includes('generativelanguage.googleapis.com')) {
-        // Try both header and URL parameter approaches for Google API authentication
+        // For Google generativelanguage API files, use x-goog-api-key header only
         headers['x-goog-api-key'] = apiKey;
-        headers['Authorization'] = `Bearer ${apiKey}`;
-        
-        // Also try adding the API key as a URL parameter if not already present
-        if (!videoUrl.includes('key=')) {
-          const separator = videoUrl.includes('?') ? '&' : '?';
-          finalUrl = `${videoUrl}${separator}key=${apiKey}`;
-        }
+        // Don't add Authorization header or URL parameter as it causes 400 errors
       }
 
       console.log(`📥 Downloading video from: ${finalUrl}`);

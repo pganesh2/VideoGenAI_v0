@@ -132,8 +132,8 @@ async function generateVideoWithVeo3(prompt: string, duration: number): Promise<
     console.log("🎥 Starting Veo3 video generation with prompt:", prompt);
     console.log("🔑 Using API key:", apiKey.substring(0, 10) + "...");
     
-    // Skip model availability check for now since Veo3 API worked earlier
-    console.log("🔍 Skipping model availability check - proceeding with Veo3 API call...");
+    // Proceed directly to Veo3 API call now that GCP is configured
+    console.log("🔍 GCP configured - proceeding with Veo3 API call...");
     
     // Create the video generation request using REST API
     const requestBody = {

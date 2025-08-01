@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertVideoGenerationSchema } from "@shared/schema";
 import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new video generation
@@ -46,6 +47,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(generations);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch video generations" });
+    }
+  });
+
+  // Serve stored video files
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(
+        req.path,
+      );
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving video:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
     }
   });
 

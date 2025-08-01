@@ -27,7 +27,7 @@ export function getSession() {
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
+    createTableIfMissing: true,
     ttl: sessionTtl,
     tableName: "sessions",
   });
@@ -38,8 +38,9 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === "production",
       maxAge: sessionTtl,
+      sameSite: "lax",
     },
   });
 }
@@ -57,6 +58,7 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  console.log("[Auth] Upserting user with claims:", claims);
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
@@ -72,12 +74,15 @@ export async function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
+  console.log("[Auth] Setting up with domains:", process.env.REPLIT_DOMAINS);
   const config = await getOidcConfig();
+  console.log("[Auth] OIDC config loaded from:", process.env.ISSUER_URL || "https://replit.com/oidc");
 
   const verify: VerifyFunction = async (
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
+    console.log("[Auth] Verifying tokens, claims:", tokens.claims());
     const user = {};
     updateUserSession(user, tokens);
     await upsertUser(tokens.claims());
@@ -86,12 +91,14 @@ export async function setupAuth(app: Express) {
 
   for (const domain of process.env
     .REPLIT_DOMAINS!.split(",")) {
+    const callbackURL = `https://${domain}/api/callback`;
+    console.log("[Auth] Registering strategy for domain:", domain, "with callback:", callbackURL);
     const strategy = new Strategy(
       {
         name: `replitauth:${domain}`,
         config,
         scope: "openid email profile offline_access",
-        callbackURL: `https://${domain}/api/callback`,
+        callbackURL,
       },
       verify,
     );
@@ -102,14 +109,35 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    console.log("[Auth] Login request from hostname:", req.hostname);
+    console.log("[Auth] Available strategies:", Object.keys(passport._strategies));
+    
+    // Find the appropriate strategy based on available domains
+    const domains = process.env.REPLIT_DOMAINS!.split(",");
+    const strategyName = domains.includes(req.hostname) 
+      ? `replitauth:${req.hostname}` 
+      : `replitauth:${domains[0]}`;
+    
+    console.log("[Auth] Using strategy:", strategyName);
+    
+    passport.authenticate(strategyName, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     })(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    console.log("[Auth] Callback received from:", req.hostname);
+    
+    // Find the appropriate strategy based on available domains
+    const domains = process.env.REPLIT_DOMAINS!.split(",");
+    const strategyName = domains.includes(req.hostname) 
+      ? `replitauth:${req.hostname}` 
+      : `replitauth:${domains[0]}`;
+    
+    console.log("[Auth] Using strategy for callback:", strategyName);
+    
+    passport.authenticate(strategyName, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
     })(req, res, next);

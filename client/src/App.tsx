@@ -5,11 +5,28 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
+import { Landing } from "@/pages/landing";
+import { Pricing } from "@/pages/pricing";
+import { History } from "@/pages/history";
+import { useAuth } from "@/hooks/useAuth";
 
 function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      {isLoading || !isAuthenticated ? (
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/pricing" component={Pricing} />
+        </>
+      ) : (
+        <>
+          <Route path="/" component={Home} />
+          <Route path="/pricing" component={Pricing} />
+          <Route path="/history" component={History} />
+        </>
+      )}
       <Route component={NotFound} />
     </Switch>
   );

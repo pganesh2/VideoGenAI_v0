@@ -1,17 +1,107 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertVideoGenerationSchema } from "@shared/schema";
+import { insertVideoGenerationSchema, subscriptionTiers } from "@shared/schema";
 import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Create a new video generation
-  app.post("/api/video-generations", async (req, res) => {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const validatedData = insertVideoGenerationSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Check user limits before video generation
+  app.get('/api/user/can-generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const tier = subscriptionTiers[user.subscriptionTier as keyof typeof subscriptionTiers];
+      const canGenerate = user.videosCreated < tier.videoLimit;
+      
+      res.json({
+        canGenerate,
+        videosCreated: user.videosCreated,
+        videoLimit: tier.videoLimit,
+        durationLimit: tier.durationLimit,
+        subscriptionTier: user.subscriptionTier,
+      });
+    } catch (error) {
+      console.error("Error checking user limits:", error);
+      res.status(500).json({ message: "Failed to check user limits" });
+    }
+  });
+
+  // Get user's video generation history
+  app.get('/api/user/video-generations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const generations = await storage.getUserVideoGenerations(userId, limit);
+      res.json(generations);
+    } catch (error) {
+      console.error("Error fetching user generations:", error);
+      res.status(500).json({ message: "Failed to fetch video generations" });
+    }
+  });
+
+  // Create a new video generation (protected)
+  app.post("/api/video-generations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check user limits
+      const tier = subscriptionTiers[user.subscriptionTier as keyof typeof subscriptionTiers];
+      if (user.videosCreated >= tier.videoLimit) {
+        return res.status(403).json({ 
+          message: "Video generation limit reached",
+          videosCreated: user.videosCreated,
+          videoLimit: tier.videoLimit 
+        });
+      }
+
+      // Validate input data
+      const inputData = {
+        ...req.body,
+        userId,
+      };
+      const validatedData = insertVideoGenerationSchema.parse(inputData);
+
+      // Check duration limit
+      const duration = validatedData.duration || 5;
+      if (duration > tier.durationLimit) {
+        return res.status(400).json({ 
+          message: `Duration exceeds limit for ${tier.name} tier`,
+          requestedDuration: validatedData.duration,
+          durationLimit: tier.durationLimit 
+        });
+      }
+
+      // Create video generation
       const generation = await storage.createVideoGeneration(validatedData);
+      
+      // Update user's video count
+      await storage.updateUser(userId, { videosCreated: user.videosCreated + 1 });
       
       // Start the generation process asynchronously
       generateVideo(generation.id).catch(error => {
@@ -70,6 +160,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(totals);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch total costs" });
+    }
+  });
+
+  // Public endpoint to check if prompt can be generated (for landing page)
+  app.post("/api/check-prompt", async (req, res) => {
+    try {
+      const { prompt } = req.body;
+      if (!prompt || prompt.trim().length < 5) {
+        return res.status(400).json({ 
+          valid: false, 
+          message: "Please enter a more detailed prompt (at least 5 characters)" 
+        });
+      }
+      res.json({ valid: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to validate prompt" });
     }
   });
 

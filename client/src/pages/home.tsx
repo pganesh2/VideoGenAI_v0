@@ -2,11 +2,25 @@ import { VideoGenerator } from "@/components/video-generator";
 import { VideoPlayer } from "@/components/video-player";
 import { RecentGenerations } from "@/components/recent-generations";
 import { CostDashboard } from "@/components/cost-dashboard";
-import { useState } from "react";
-import { type VideoGeneration } from "@shared/schema";
+import { useState, useEffect } from "react";
+import { type VideoGeneration, type User } from "@shared/schema";
+import { Link } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   const [currentVideo, setCurrentVideo] = useState<VideoGeneration | null>(null);
+  const [initialPrompt, setInitialPrompt] = useState<string>("");
+  const { user } = useAuth() as { user: User | null; isLoading: boolean; isAuthenticated: boolean };
+
+  useEffect(() => {
+    // Check for pending prompt from landing page
+    const pendingPrompt = sessionStorage.getItem("pendingPrompt");
+    if (pendingPrompt) {
+      setInitialPrompt(pendingPrompt);
+      sessionStorage.removeItem("pendingPrompt");
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-dark-bg text-slate-50">
@@ -25,11 +39,23 @@ export default function Home() {
               </h1>
             </div>
             <nav className="hidden md:flex items-center space-x-6">
+              <Link href="/history" className="text-slate-300 hover:text-white transition-colors">
+                History
+              </Link>
+              <Link href="/pricing" className="text-slate-300 hover:text-white transition-colors">
+                Pricing
+              </Link>
               <a href="#costs" className="text-slate-300 hover:text-white transition-colors">Costs</a>
-              <a href="#" className="text-slate-300 hover:text-white transition-colors">Help</a>
-              <button className="bg-gradient-to-r from-primary to-secondary px-4 py-2 rounded-lg text-white font-medium hover:shadow-lg transition-all">
-                Sign In
-              </button>
+              {user && (
+                <span className="text-slate-300">Hi, {user.firstName || user.email || 'User'}</span>
+              )}
+              <Button 
+                onClick={() => window.location.href = "/api/logout"}
+                className="bg-gradient-to-r from-primary to-secondary px-4 py-2 text-white font-medium hover:shadow-lg transition-all"
+                variant="default"
+              >
+                Log Out
+              </Button>
             </nav>
             <button className="md:hidden" data-testid="mobile-menu-toggle">
               <svg className="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -50,7 +76,7 @@ export default function Home() {
 
         {/* Main Generation Interface */}
         <div className="grid gap-8 lg:grid-cols-2">
-          <VideoGenerator onVideoGenerated={setCurrentVideo} />
+          <VideoGenerator onVideoGenerated={setCurrentVideo} initialPrompt={initialPrompt} />
           <VideoPlayer video={currentVideo} onRegenerate={() => {
             if (currentVideo) {
               // Trigger regeneration with same prompt

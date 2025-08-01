@@ -12,7 +12,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { GenerationProgress } from "./generation-progress";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const formSchema = insertVideoGenerationSchema.extend({
   prompt: z.string().min(10, "Prompt must be at least 10 characters long"),
@@ -20,20 +20,27 @@ const formSchema = insertVideoGenerationSchema.extend({
 
 interface VideoGeneratorProps {
   onVideoGenerated: (video: VideoGeneration) => void;
+  initialPrompt?: string;
 }
 
-export function VideoGenerator({ onVideoGenerated }: VideoGeneratorProps) {
+export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGeneratorProps) {
   const { toast } = useToast();
   const [generatingVideoId, setGeneratingVideoId] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      prompt: "",
+      prompt: initialPrompt || "",
       duration: 5,
       style: "realistic",
     },
   });
+
+  useEffect(() => {
+    if (initialPrompt) {
+      form.setValue("prompt", initialPrompt);
+    }
+  }, [initialPrompt, form]);
 
   const generateVideoMutation = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {

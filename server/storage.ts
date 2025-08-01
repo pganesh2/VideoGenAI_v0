@@ -1,17 +1,19 @@
-import { type User, type InsertUser, type VideoGeneration, type InsertVideoGeneration, type ApiCostLog, type InsertApiCostLog, users, videoGenerations, apiCostLogs } from "@shared/schema";
+import { type User, type UpsertUser, type VideoGeneration, type InsertVideoGeneration, type ApiCostLog, type InsertApiCostLog, users, videoGenerations, apiCostLogs } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
+  // User operations (for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
   
+  // Video generation operations
   getVideoGeneration(id: string): Promise<VideoGeneration | undefined>;
   createVideoGeneration(generation: InsertVideoGeneration): Promise<VideoGeneration>;
   updateVideoGeneration(id: string, updates: Partial<VideoGeneration>): Promise<VideoGeneration | undefined>;
   getRecentVideoGenerations(limit?: number): Promise<VideoGeneration[]>;
+  getUserVideoGenerations(userId: string, limit?: number): Promise<VideoGeneration[]>;
   
   logApiCost(costLog: InsertApiCostLog): Promise<ApiCostLog>;
   getApiCostLogs(videoGenerationId?: string): Promise<ApiCostLog[]>;
@@ -31,16 +33,22 @@ export class MemStorage implements IStorage {
     return this.users.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const now = new Date();
+    const user: User = {
+      id: userData.id || randomUUID(),
+      email: userData.email || null,
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      profileImageUrl: userData.profileImageUrl || null,
+      subscriptionTier: userData.subscriptionTier || "free",
+      videosCreated: userData.videosCreated || 0,
+      subscriptionStartDate: userData.subscriptionStartDate || null,
+      subscriptionEndDate: userData.subscriptionEndDate || null,
+      createdAt: userData.createdAt || now,
+      updatedAt: now,
+    };
+    this.users.set(user.id, user);
     return user;
   }
 
@@ -53,6 +61,7 @@ export class MemStorage implements IStorage {
     const now = new Date();
     const generation: VideoGeneration = {
       id,
+      userId: insertGeneration.userId,
       prompt: insertGeneration.prompt,
       duration: insertGeneration.duration || 5,
       style: insertGeneration.style || "realistic",
@@ -86,6 +95,13 @@ export class MemStorage implements IStorage {
       .slice(0, limit);
   }
 
+  async getUserVideoGenerations(userId: string, limit: number = 10): Promise<VideoGeneration[]> {
+    return Array.from(this.videoGenerations.values())
+      .filter(gen => gen.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
   async logApiCost(costLog: InsertApiCostLog): Promise<ApiCostLog> {
     // Not implemented in MemStorage
     throw new Error("logApiCost not implemented in MemStorage");
@@ -108,15 +124,17 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || undefined;
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(insertUser)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return user;
   }
@@ -147,6 +165,15 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(videoGenerations)
+      .orderBy(desc(videoGenerations.createdAt))
+      .limit(limit);
+  }
+
+  async getUserVideoGenerations(userId: string, limit: number = 10): Promise<VideoGeneration[]> {
+    return await db
+      .select()
+      .from(videoGenerations)
+      .where(eq(videoGenerations.userId, userId))
       .orderBy(desc(videoGenerations.createdAt))
       .limit(limit);
   }

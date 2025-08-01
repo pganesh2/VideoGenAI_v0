@@ -1,0 +1,95 @@
+import { VideoGenerator } from "@/components/video-generator";
+import { VideoPlayer } from "@/components/video-player";
+import { RecentGenerations } from "@/components/recent-generations";
+import { useState } from "react";
+import { type VideoGeneration } from "@shared/schema";
+
+export default function Home() {
+  const [currentVideo, setCurrentVideo] = useState<VideoGeneration | null>(null);
+
+  return (
+    <div className="min-h-screen bg-dark-bg text-slate-50">
+      {/* Header */}
+      <header className="border-b border-dark-border bg-dark-surface/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-r from-primary to-secondary rounded-lg flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2 6a2 2 0 012-2h6l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM5 8a1 1 0 011-1h1a1 1 0 110 2H6a1 1 0 01-1-1zm6 0a1 1 0 011-1h3a1 1 0 110 2h-3a1 1 0 01-1-1z"/>
+                </svg>
+              </div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                AnimalAI
+              </h1>
+            </div>
+            <nav className="hidden md:flex items-center space-x-6">
+              <a href="#" className="text-slate-300 hover:text-white transition-colors">Gallery</a>
+              <a href="#" className="text-slate-300 hover:text-white transition-colors">Pricing</a>
+              <a href="#" className="text-slate-300 hover:text-white transition-colors">Help</a>
+              <button className="bg-gradient-to-r from-primary to-secondary px-4 py-2 rounded-lg text-white font-medium hover:shadow-lg transition-all">
+                Sign In
+              </button>
+            </nav>
+            <button className="md:hidden" data-testid="mobile-menu-toggle">
+              <svg className="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Hero Section */}
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">
+            Create Amazing Animal Videos
+          </h2>
+          <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">
+            Generate realistic fake animal videos using AI. Simply describe what you want to see and watch your imagination come to life.
+          </p>
+        </div>
+
+        {/* Main Generation Interface */}
+        <div className="grid gap-8 lg:grid-cols-2">
+          <VideoGenerator onVideoGenerated={setCurrentVideo} />
+          <VideoPlayer video={currentVideo} onRegenerate={() => {
+            if (currentVideo) {
+              // Trigger regeneration with same prompt
+              setCurrentVideo(null);
+            }
+          }} />
+        </div>
+
+        {/* Recent Generations */}
+        <RecentGenerations onVideoSelect={setCurrentVideo} />
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-dark-border mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <div className="flex items-center space-x-3 mb-4 md:mb-0">
+              <div className="w-6 h-6 bg-gradient-to-r from-primary to-secondary rounded flex items-center justify-center">
+                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2 6a2 2 0 012-2h6l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/>
+                </svg>
+              </div>
+              <span className="font-semibold">AnimalAI</span>
+            </div>
+            <div className="flex space-x-6 text-sm text-slate-400">
+              <a href="#" className="hover:text-white transition-colors">Privacy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms</a>
+              <a href="#" className="hover:text-white transition-colors">Support</a>
+              <a href="#" className="hover:text-white transition-colors">API</a>
+            </div>
+          </div>
+          <div className="mt-6 pt-6 border-t border-dark-border text-center text-sm text-slate-400">
+            <p>&copy; 2024 AnimalAI. Powered by Leonardo AI and Hailuo AI.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

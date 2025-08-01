@@ -46,13 +46,13 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const now = new Date();
     const generation: VideoGeneration = {
-      ...insertGeneration,
       id,
-      imageUrl: null,
+      prompt: insertGeneration.prompt,
+      duration: insertGeneration.duration || 5,
+      style: insertGeneration.style || "realistic",
       videoUrl: null,
       status: "pending",
-      leonardoTaskId: null,
-      hailuoTaskId: null,
+      veoTaskId: null,
       errorMessage: null,
       createdAt: now,
       updatedAt: now,

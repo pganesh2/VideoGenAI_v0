@@ -2,8 +2,8 @@ import { Switch, Route } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Landing } from "@/pages/landing";
 import Home from "@/pages/home";
-import History from "@/pages/history";
-import Pricing from "@/pages/pricing";
+import { History } from "@/pages/history";
+import { Pricing } from "@/pages/pricing";
 import NotFound from "@/pages/not-found";
 
 function App() {

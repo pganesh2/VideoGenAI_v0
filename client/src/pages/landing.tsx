@@ -145,7 +145,7 @@ export function Landing() {
           </h3>
           <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {[
-              "A majestic tiger walking through a misty forest at dawn",
+              "Futuristic tech workspace with holographic AI interfaces launching in September - Replit Agent 3 revolutionizing coding",
               "Two dolphins jumping out of crystal clear ocean water",
               "A family of elephants drinking at a watering hole in the African savanna",
               "A red panda climbing bamboo trees in a peaceful forest",

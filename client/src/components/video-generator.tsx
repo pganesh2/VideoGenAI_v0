@@ -109,7 +109,7 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
                       {...field}
                       rows={4}
                       className="bg-dark-bg border-dark-border text-white placeholder-slate-400 focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
-                      placeholder="A majestic tiger walking through a misty forest at dawn, slow motion, cinematic lighting..."
+                      placeholder="Dynamic tech announcement video - Replit Agent 3 AI launch September 2025, viral social media style..."
                       data-testid="input-prompt"
                     />
                   </FormControl>

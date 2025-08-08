@@ -87,12 +87,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       const validatedData = insertVideoGenerationSchema.parse(inputData);
 
-      // Check duration limit
-      const duration = validatedData.duration || 5;
+      // Enforce hard 30-second limit for all videos
+      const MAX_DURATION_SECONDS = 30;
+      const requestedDuration = validatedData.duration || 5;
+      const duration = Math.min(requestedDuration, MAX_DURATION_SECONDS);
+      
+      // Update the validated data with the capped duration
+      validatedData.duration = duration;
+      
+      // Check against tier limits (but duration is already capped at 30s)
       if (duration > tier.durationLimit) {
         return res.status(400).json({ 
           message: `Duration exceeds limit for ${tier.name} tier`,
-          requestedDuration: validatedData.duration,
+          requestedDuration: requestedDuration,
           durationLimit: tier.durationLimit 
         });
       }

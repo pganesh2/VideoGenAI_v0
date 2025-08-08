@@ -55,11 +55,6 @@ export function Landing() {
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-white">VideoAI</h1>
           <div className="flex items-center space-x-4">
-            <Link href="/pricing">
-              <Button variant="ghost" className="text-slate-300 hover:text-white">
-                Pricing
-              </Button>
-            </Link>
             <Button onClick={handleLogin} className="bg-primary hover:bg-primary/90 text-white">
               Sign In
             </Button>

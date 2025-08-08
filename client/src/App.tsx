@@ -3,7 +3,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { Landing } from "@/pages/landing";
 import Home from "@/pages/home";
 import { History } from "@/pages/history";
-import { Pricing } from "@/pages/pricing";
 import NotFound from "@/pages/not-found";
 
 function App() {
@@ -20,9 +19,6 @@ function App() {
 
   return (
     <Switch>
-      {/* Public routes */}
-      <Route path="/pricing" component={Pricing} />
-      
       {/* Authenticated routes */}
       {isAuthenticated ? (
         <>

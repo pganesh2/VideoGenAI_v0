@@ -48,7 +48,7 @@ export function RecentGenerations({ onVideoSelect }: RecentGenerationsProps) {
           Recent Generations
         </h3>
         <div className="text-center py-8 text-slate-400">
-          <p>No video generations yet. Create your first animal video above!</p>
+          <p>No video generations yet. Create your first video above!</p>
         </div>
       </div>
     );

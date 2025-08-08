@@ -53,7 +53,7 @@ export function Landing() {
       {/* Navigation */}
       <nav className="border-b border-dark-border bg-dark-surface">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-white">AnimalAI</h1>
+          <h1 className="text-2xl font-bold text-white">VideoAI</h1>
           <div className="flex items-center space-x-4">
             <Link href="/pricing">
               <Button variant="ghost" className="text-slate-300 hover:text-white">
@@ -71,11 +71,11 @@ export function Landing() {
       <section className="py-20 px-4">
         <div className="container mx-auto max-w-6xl text-center">
           <h2 className="text-5xl font-bold text-white mb-6">
-            Create Amazing Animal Videos with AI
+            Create Amazing Videos with AI
           </h2>
           <p className="text-xl text-slate-300 mb-12 max-w-3xl mx-auto">
-            Transform your text descriptions into stunning, realistic animal videos powered by advanced AI technology. 
-            From majestic wildlife to playful pets, bring your imagination to life.
+            Transform your text descriptions into stunning, realistic videos powered by advanced AI technology. 
+            From cinematic scenes to creative concepts, bring your imagination to life.
           </p>
 
           {/* Main Prompt Input */}
@@ -84,7 +84,7 @@ export function Landing() {
               <div>
                 <Input
                   type="text"
-                  placeholder="Describe the animal scene you want to create..."
+                  placeholder="Describe the video scene you want to create..."
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   className="w-full text-lg py-6 bg-dark-bg border-dark-border text-white placeholder-slate-400"
@@ -109,14 +109,14 @@ export function Landing() {
       <section className="py-20 px-4 bg-dark-surface">
         <div className="container mx-auto max-w-6xl">
           <h3 className="text-3xl font-bold text-white text-center mb-12">
-            Why Choose AnimalAI?
+            Why Choose VideoAI?
           </h3>
           <div className="grid md:grid-cols-3 gap-8">
             <Card className="bg-dark-bg border-dark-border p-6">
               <div className="text-4xl mb-4">🎬</div>
               <h4 className="text-xl font-semibold text-white mb-2">High-Quality Videos</h4>
               <p className="text-slate-300">
-                Generate professional-grade videos with realistic animal movements and behaviors
+                Generate professional-grade videos with realistic movements and scenes
               </p>
             </Card>
             <Card className="bg-dark-bg border-dark-border p-6">
@@ -130,7 +130,7 @@ export function Landing() {
               <div className="text-4xl mb-4">🎨</div>
               <h4 className="text-xl font-semibold text-white mb-2">Creative Freedom</h4>
               <p className="text-slate-300">
-                From realistic wildlife to fantastical creatures, create any animal scene you can imagine
+                From realistic scenes to fantastical concepts, create any video you can imagine
               </p>
             </Card>
           </div>
@@ -171,7 +171,7 @@ export function Landing() {
           <DialogHeader>
             <DialogTitle className="text-white">Sign Up to Continue</DialogTitle>
             <DialogDescription className="text-slate-300">
-              Create a free account to start generating amazing animal videos with AI.
+              Create a free account to start generating amazing videos with AI.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-4">

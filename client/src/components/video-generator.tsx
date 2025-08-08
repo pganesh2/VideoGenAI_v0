@@ -51,7 +51,7 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
       setGeneratingVideoId(video.id);
       toast({
         title: "Video generation started",
-        description: "Your animal video is being generated. This may take a few minutes.",
+        description: "Your video is being generated. This may take a few minutes.",
       });
     },
     onError: (error) => {
@@ -72,7 +72,7 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
     onVideoGenerated(video);
     toast({
       title: "Video generated successfully!",
-      description: "Your animal video is ready to watch.",
+      description: "Your video is ready to watch.",
     });
   };
 
@@ -103,7 +103,7 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
               name="prompt"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-300">Describe your animal video</FormLabel>
+                  <FormLabel className="text-slate-300">Describe your video</FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}

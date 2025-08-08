@@ -48,7 +48,7 @@ export function History() {
             <Film className="w-16 h-16 text-slate-500 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-white mb-2">No videos yet</h3>
             <p className="text-slate-400">
-              Start creating amazing animal videos to see them here
+              Start creating amazing videos to see them here
             </p>
           </CardContent>
         </Card>

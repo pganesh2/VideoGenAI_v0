@@ -13,7 +13,7 @@ export function VideoPlayer({ video, onRegenerate }: VideoPlayerProps) {
     if (video?.videoUrl) {
       const link = document.createElement("a");
       link.href = video.videoUrl;
-      link.download = `animal-video-${video.id}.mp4`;
+      link.download = `video-${video.id}.mp4`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -24,7 +24,7 @@ export function VideoPlayer({ video, onRegenerate }: VideoPlayerProps) {
     if (video?.videoUrl && navigator.share) {
       try {
         await navigator.share({
-          title: "AnimalAI Generated Video",
+          title: "VideoAI Generated Video",
           text: video.prompt,
           url: video.videoUrl,
         });
@@ -76,7 +76,7 @@ export function VideoPlayer({ video, onRegenerate }: VideoPlayerProps) {
               </svg>
               <p className="text-lg font-medium mb-2">No video generated yet</p>
               <p className="text-sm text-center max-w-sm">
-                Enter a prompt and click "Generate Video" to create your animal
+                Enter a prompt and click "Generate Video" to create your video
                 video
               </p>
             </div>

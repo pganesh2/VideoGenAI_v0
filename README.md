@@ -1,10 +1,10 @@
-# AnimalAI Video Generator
+# VideoAI Video Generator
 
-A web application that generates AI-powered animal videos from text prompts using Google Veo3 AI.
+A web application that generates AI-powered videos from text prompts using Google Veo3 AI.
 
 ## Features
 
-- **AI Video Generation**: Create realistic animal videos from text descriptions using Google Veo3 AI
+- **AI Video Generation**: Create realistic videos from text descriptions using Google Veo3 AI
 - **Real-time Progress Tracking**: Monitor video generation progress with live updates
 - **Modern UI**: Clean, dark-themed interface built with React and Tailwind CSS
 - **Video Gallery**: View and manage your recent video generations
@@ -51,7 +51,7 @@ PUBLIC_OBJECT_SEARCH_PATHS=your_public_paths
 1. Clone the repository:
 ```bash
 git clone <your-repo-url>
-cd animal-ai-video-generator
+cd video-ai-generator
 ```
 
 2. Install dependencies:
@@ -70,17 +70,17 @@ The application will be available at `http://localhost:5000`
 
 ## Usage
 
-1. **Create a Video**: Enter a text description of the animal scene you want to generate
+1. **Create a Video**: Enter a text description of the scene you want to generate
 2. **Select Duration**: Choose video length (typically 5-10 seconds)
 3. **Generate**: Click the generate button and watch the progress tracker
 4. **View Results**: Once complete, your video will appear in the gallery and can be played directly in the browser
 
 ## Example Prompts
 
-- "A majestic tiger walking through a misty forest at dawn"
-- "Two dolphins jumping out of crystal clear ocean water"
-- "A family of elephants drinking at a watering hole in the African savanna"
-- "A red panda climbing bamboo trees in a peaceful forest"
+- "A serene mountain landscape at sunset with flowing clouds"
+- "Waves crashing against rocky cliffs under a stormy sky"
+- "A bustling futuristic city with flying vehicles at night"
+- "A magical forest with glowing particles and ethereal lighting"
 
 ## API Endpoints
 
@@ -119,4 +119,4 @@ The project uses Vite for fast development with hot module replacement. The back
 
 ## License
 
-This project is licensed under the MIT License.# AnimalAI
+This project is licensed under the MIT License.

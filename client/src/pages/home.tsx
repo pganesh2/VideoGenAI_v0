@@ -35,7 +35,7 @@ export default function Home() {
                 </svg>
               </div>
               <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                AnimalAI
+                VideoAI
               </h1>
             </div>
             <nav className="hidden md:flex items-center space-x-6">
@@ -69,7 +69,7 @@ export default function Home() {
         {/* Hero Section */}
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">Create Amazing AI Videos</h2>
-          <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">Generate realistic animal videos using AI for Replit's new launch. Simply describe what you want to see and watch your imagination come to life.</p>
+          <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">Generate realistic videos using AI for Replit's new launch. Simply describe what you want to see and watch your imagination come to life.</p>
         </div>
 
         {/* Main Generation Interface */}
@@ -107,7 +107,7 @@ export default function Home() {
                   <path d="M2 6a2 2 0 012-2h6l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/>
                 </svg>
               </div>
-              <span className="font-semibold">AnimalAI</span>
+              <span className="font-semibold">VideoAI</span>
             </div>
             <div className="flex space-x-6 text-sm text-slate-400">
               <a href="#" className="hover:text-white transition-colors">Privacy</a>
@@ -117,7 +117,7 @@ export default function Home() {
             </div>
           </div>
           <div className="mt-6 pt-6 border-t border-dark-border text-center text-sm text-slate-400">
-            <p>&copy; 2024 AnimalAI. Powered by Google Veo3 AI.</p>
+            <p>&copy; 2024 VideoAI. Powered by Google Veo3 AI.</p>
           </div>
         </div>
       </footer>

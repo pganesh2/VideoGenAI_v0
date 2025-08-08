@@ -1,6 +1,6 @@
 # Overview
 
-AnimalAI is a web application that generates AI-powered animal videos from text prompts. Users can input descriptions of animals and scenes, select video duration and style preferences, and receive realistic AI-generated videos. The application features a modern React frontend with a dark theme, real-time generation progress tracking, and a gallery of recent generations.
+VideoAI is a web application that generates AI-powered videos from text prompts. Users can input descriptions of scenes and concepts, select video duration and style preferences, and receive realistic AI-generated videos. The application features a modern React frontend with a dark theme, real-time generation progress tracking, and a gallery of recent generations.
 
 # User Preferences
 

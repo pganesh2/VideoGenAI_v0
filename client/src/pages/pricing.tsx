@@ -8,7 +8,7 @@ const tiers = [
   {
     name: "Free",
     price: "$0",
-    description: "Perfect for trying out AnimalAI",
+    description: "Perfect for trying out VideoAI",
     features: [
       "1 video generation",
       "Up to 10 seconds duration",
@@ -68,7 +68,7 @@ export function Pricing() {
       <nav className="border-b border-dark-border bg-dark-surface">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <Link href="/">
-            <h1 className="text-2xl font-bold text-white cursor-pointer">AnimalAI</h1>
+            <h1 className="text-2xl font-bold text-white cursor-pointer">VideoAI</h1>
           </Link>
           <div className="flex items-center space-x-4">
             <Link href="/">
@@ -96,7 +96,7 @@ export function Pricing() {
               Choose Your Plan
             </h2>
             <p className="text-xl text-slate-300">
-              Start creating amazing animal videos today
+              Start creating amazing videos today
             </p>
           </div>
 

@@ -69,9 +69,7 @@ export default function Home() {
         {/* Hero Section */}
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">Create Amazing AI Videos</h2>
-          <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">
-            Generate realistic fake animal videos using AI. Simply describe what you want to see and watch your imagination come to life.
-          </p>
+          <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">Generate realistic animal videos using AI for Replit's new launch. Simply describe what you want to see and watch your imagination come to life.</p>
         </div>
 
         {/* Main Generation Interface */}

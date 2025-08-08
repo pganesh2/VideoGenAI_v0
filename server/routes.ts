@@ -33,7 +33,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const tier = subscriptionTiers[user.subscriptionTier as keyof typeof subscriptionTiers];
-      const canGenerate = user.videosCreated < tier.videoLimit;
+      const canGenerate = user.email === "pranav.ganesh@repl.it" || user.videosCreated < tier.videoLimit;
       
       res.json({
         canGenerate,
@@ -70,9 +70,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Check user limits
+      // Check user limits (skip for pranav.ganesh@repl.it)
       const tier = subscriptionTiers[user.subscriptionTier as keyof typeof subscriptionTiers];
-      if (user.videosCreated >= tier.videoLimit) {
+      if (user.email !== "pranav.ganesh@repl.it" && user.videosCreated >= tier.videoLimit) {
         return res.status(403).json({ 
           message: "Video generation limit reached",
           videosCreated: user.videosCreated,

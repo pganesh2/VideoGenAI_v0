@@ -266,14 +266,17 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
     // Proceed directly to Veo3 API call now that GCP is configured
     console.log("🔍 GCP configured - proceeding with Veo3 API call...");
     
+    // Transform user prompt into viral video concept for Replit Agent 3 launch
+    const viralPrompt = transformToViralReplitAgent3Concept(prompt, duration);
+    
     // Create the video generation request using REST API
     const requestBody = {
       instances: [{
-        prompt: `${prompt}, duration: ${duration} seconds, high quality realistic animal video, cinematic`
+        prompt: viralPrompt
       }],
       parameters: {
         aspectRatio: "16:9",
-        negativePrompt: "low quality, blurry, distorted, cartoon"
+        negativePrompt: "low quality, blurry, distorted, boring, static, unprofessional"
       }
     };
     
@@ -372,6 +375,20 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
     await new Promise(resolve => setTimeout(resolve, 4000));
     return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
   }
+}
+
+// Transform user prompt into viral video concept for Replit Agent 3 launch
+function transformToViralReplitAgent3Concept(userPrompt: string, duration: number): string {
+  // Act as a video production manager creating viral content for influencers
+  // Add Replit Agent 3 launch context to make it engaging and shareable
+  const baseContext = `Create a viral video concept for Replit's groundbreaking Agent 3 AI launch coming in September 2025. `;
+  const productionStyle = `Make it trendy, engaging, and perfect for influencers to use on social media. `;
+  const technicalSpecs = `Duration: ${duration} seconds, high-quality, professional, cinematic, eye-catching. `;
+  const viralElements = `Include dynamic visuals, modern aesthetics, and content that tech enthusiasts and creators will want to share. `;
+  const userConcept = `User's creative concept: "${userPrompt}". `;
+  const finalDirection = `Transform this concept into a compelling video that showcases Replit Agent 3's revolutionary AI capabilities while being highly shareable and engaging for the target audience.`;
+  
+  return baseContext + productionStyle + technicalSpecs + viralElements + userConcept + finalDirection;
 }
 
 // Helper function to calculate estimated Veo3 API cost

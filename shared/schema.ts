@@ -56,24 +56,24 @@ export type VideoGeneration = typeof videoGenerations.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
-// Subscription tier configuration
+// Subscription tier configuration - All users now get 3 videos for Replit Agent 3 campaign
 export const subscriptionTiers = {
   free: {
     name: "Free",
     price: 0,
-    videoLimit: 1,
-    durationLimit: 10,
+    videoLimit: 3,
+    durationLimit: 30,
   },
   premium: {
     name: "Premium",
     price: 10,
-    videoLimit: 5,
-    durationLimit: 20,
+    videoLimit: 3,
+    durationLimit: 30,
   },
   pro: {
     name: "Pro",
     price: 20,
-    videoLimit: 15,
+    videoLimit: 3,
     durationLimit: 30,
   },
 } as const;

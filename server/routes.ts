@@ -6,6 +6,7 @@ import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { contentModerationService, type ContentModerationResult } from "./contentModeration";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -87,6 +88,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       const validatedData = insertVideoGenerationSchema.parse(inputData);
 
+      // Perform comprehensive content moderation
+      const moderationContext = {
+        userId,
+        userTier: user.subscriptionTier,
+        previousViolations: 0, // TODO: Implement violation tracking
+      };
+      
+      const moderationResult = await contentModerationService.moderateContent(
+        validatedData.prompt, 
+        moderationContext
+      );
+
+      // Block content if flagged as high severity
+      if (!moderationResult.allowed) {
+        // Create a record of the blocked attempt for tracking
+        const blockedGeneration = await storage.createVideoGeneration({
+          ...validatedData,
+          prompt: validatedData.prompt,
+        });
+
+        // Update with moderation results
+        await storage.updateVideoGeneration(blockedGeneration.id, {
+          moderationStatus: "blocked",
+          moderationReasons: JSON.stringify(moderationResult.reasons),
+          moderationSeverity: moderationResult.severity,
+          contentFlagged: 1,
+          moderatedAt: new Date(),
+          status: "failed",
+          errorMessage: "Content blocked due to policy violation",
+        });
+
+        return res.status(400).json({ 
+          message: "Content blocked: This prompt violates our content policy.",
+          reasons: moderationResult.reasons,
+          severity: moderationResult.severity,
+          safeAlternative: moderationResult.safeAlternative,
+        });
+      }
+
       // Enforce hard 30-second limit for all videos
       const MAX_DURATION_SECONDS = 30;
       const requestedDuration = validatedData.duration || 5;
@@ -104,8 +144,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create video generation
-      const generation = await storage.createVideoGeneration(validatedData);
+      // Store original prompt if it needs to be modified for safety
+      let finalPrompt = validatedData.prompt;
+      let originalPrompt = null;
+
+      // Apply safety guidelines to the prompt
+      if (moderationResult.flagged || moderationResult.severity !== 'low') {
+        originalPrompt = validatedData.prompt;
+        finalPrompt = contentModerationService.addSafetyGuidelines(validatedData.prompt);
+      }
+
+      // Create video generation with moderation results
+      const generation = await storage.createVideoGeneration({
+        ...validatedData,
+        prompt: finalPrompt,
+      });
+
+      // Update with moderation results
+      await storage.updateVideoGeneration(generation.id, {
+        originalPrompt,
+        moderationStatus: moderationResult.flagged ? "flagged" : "approved",
+        moderationReasons: moderationResult.reasons.length > 0 ? JSON.stringify(moderationResult.reasons) : null,
+        moderationSeverity: moderationResult.severity,
+        contentFlagged: moderationResult.flagged ? 1 : 0,
+        moderatedAt: new Date(),
+      });
       
       // Update user's video count
       await storage.updateUser(userId, { videosCreated: user.videosCreated + 1 });
@@ -180,9 +243,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message: "Please enter a more detailed prompt (at least 5 characters)" 
         });
       }
+
+      // Perform content moderation check
+      const moderationResult = await contentModerationService.moderateContent(prompt);
+      
+      if (!moderationResult.allowed) {
+        return res.status(400).json({ 
+          valid: false, 
+          message: "This prompt contains content that violates our content policy. Please try a different prompt.",
+          reasons: moderationResult.reasons,
+          safeAlternative: moderationResult.safeAlternative
+        });
+      }
+
       res.json({ valid: true });
     } catch (error) {
+      console.error("Error validating prompt:", error);
       res.status(500).json({ message: "Failed to validate prompt" });
+    }
+  });
+
+  // Admin endpoints for content moderation
+  app.get('/api/admin/flagged-content', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only allow admin access (using the existing admin check)
+      if (user?.email !== "pranav.ganesh@repl.it") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 50;
+      const flaggedContent = await storage.getFlaggedContent(limit);
+      res.json(flaggedContent);
+    } catch (error) {
+      console.error("Error fetching flagged content:", error);
+      res.status(500).json({ message: "Failed to fetch flagged content" });
+    }
+  });
+
+  app.post('/api/admin/review-content/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only allow admin access
+      if (user?.email !== "pranav.ganesh@repl.it") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const { action, notes } = req.body; // action: 'approve', 'reject', 'delete'
+      
+      if (!['approve', 'reject', 'delete'].includes(action)) {
+        return res.status(400).json({ message: "Invalid action. Must be 'approve', 'reject', or 'delete'" });
+      }
+
+      const generation = await storage.getVideoGeneration(id);
+      if (!generation) {
+        return res.status(404).json({ message: "Content not found" });
+      }
+
+      let updateData: any = {
+        reviewedBy: userId,
+        reviewedAt: new Date(),
+      };
+
+      switch (action) {
+        case 'approve':
+          updateData.moderationStatus = 'approved';
+          updateData.contentFlagged = 0;
+          break;
+        case 'reject':
+          updateData.moderationStatus = 'blocked';
+          updateData.status = 'failed';
+          updateData.errorMessage = `Content rejected by admin: ${notes || 'Policy violation'}`;
+          break;
+        case 'delete':
+          // For deletion, we could either delete the record or mark it as deleted
+          updateData.moderationStatus = 'deleted';
+          updateData.status = 'failed';
+          updateData.errorMessage = `Content deleted by admin: ${notes || 'Severe policy violation'}`;
+          break;
+      }
+
+      await storage.updateVideoGeneration(id, updateData);
+      res.json({ message: `Content ${action}ed successfully` });
+    } catch (error) {
+      console.error("Error reviewing content:", error);
+      res.status(500).json({ message: "Failed to review content" });
+    }
+  });
+
+  app.get('/api/admin/moderation-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only allow admin access
+      if (user?.email !== "pranav.ganesh@repl.it") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const stats = await storage.getModerationStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching moderation stats:", error);
+      res.status(500).json({ message: "Failed to fetch moderation stats" });
     }
   });
 
@@ -276,6 +444,9 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
     // Transform user prompt into viral video concept for Replit Agent 3 launch
     const viralPrompt = transformToViralReplitAgent3Concept(prompt, duration);
     
+    // Get enhanced negative prompt for safety
+    const enhancedNegativePrompt = contentModerationService.getEnhancedNegativePrompt();
+    
     // Create the video generation request using REST API
     const requestBody = {
       instances: [{
@@ -283,7 +454,7 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
       }],
       parameters: {
         aspectRatio: "16:9",
-        negativePrompt: "low quality, blurry, distorted, boring, static, unprofessional"
+        negativePrompt: enhancedNegativePrompt
       }
     };
     

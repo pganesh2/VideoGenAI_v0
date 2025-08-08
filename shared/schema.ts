@@ -33,12 +33,21 @@ export const videoGenerations = pgTable("video_generations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   prompt: text("prompt").notNull(),
+  originalPrompt: text("original_prompt"), // Store original if prompt was modified for safety
   duration: integer("duration").notNull().default(5),
   style: text("style").notNull().default("realistic"),
   videoUrl: text("video_url"),
   status: text("status").notNull().default("pending"), // pending, generating, completed, failed
   veoTaskId: text("veo_task_id"),
   errorMessage: text("error_message"),
+  // Content moderation fields
+  moderationStatus: text("moderation_status").notNull().default("pending"), // pending, approved, flagged, blocked
+  moderationReasons: text("moderation_reasons"), // JSON array of reasons if flagged
+  moderationSeverity: text("moderation_severity"), // low, medium, high, critical
+  contentFlagged: integer("content_flagged").notNull().default(0), // 0 = false, 1 = true (using integer for SQLite compatibility)
+  moderatedAt: timestamp("moderated_at"),
+  reviewedBy: varchar("reviewed_by"), // Admin user ID who reviewed flagged content
+  reviewedAt: timestamp("reviewed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

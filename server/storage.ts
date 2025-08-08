@@ -19,6 +19,16 @@ export interface IStorage {
   logApiCost(costLog: InsertApiCostLog): Promise<ApiCostLog>;
   getApiCostLogs(videoGenerationId?: string): Promise<ApiCostLog[]>;
   getTotalCosts(): Promise<{ totalEstimated: number; totalActual: number }>;
+  
+  // Admin moderation methods
+  getFlaggedContent(limit?: number): Promise<VideoGeneration[]>;
+  getModerationStats(): Promise<{
+    totalFlagged: number;
+    totalBlocked: number;
+    totalApproved: number;
+    pendingReview: number;
+    severityBreakdown: Record<string, number>;
+  }>;
 }
 
 export class MemStorage implements IStorage {
@@ -77,12 +87,21 @@ export class MemStorage implements IStorage {
       id,
       userId: insertGeneration.userId,
       prompt: insertGeneration.prompt,
+      originalPrompt: null,
       duration: insertGeneration.duration || 5,
       style: insertGeneration.style || "realistic",
       videoUrl: null,
       status: "pending",
       veoTaskId: null,
       errorMessage: null,
+      // Content moderation fields
+      moderationStatus: "pending",
+      moderationReasons: null,
+      moderationSeverity: null,
+      contentFlagged: 0,
+      moderatedAt: null,
+      reviewedBy: null,
+      reviewedAt: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -129,6 +148,43 @@ export class MemStorage implements IStorage {
   async getTotalCosts(): Promise<{ totalEstimated: number; totalActual: number }> {
     // Not implemented in MemStorage
     return { totalEstimated: 0, totalActual: 0 };
+  }
+
+  async getFlaggedContent(limit: number = 50): Promise<VideoGeneration[]> {
+    return Array.from(this.videoGenerations.values())
+      .filter(gen => gen.contentFlagged === 1)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  async getModerationStats(): Promise<{
+    totalFlagged: number;
+    totalBlocked: number;
+    totalApproved: number;
+    pendingReview: number;
+    severityBreakdown: Record<string, number>;
+  }> {
+    const generations = Array.from(this.videoGenerations.values());
+    
+    const totalFlagged = generations.filter(g => g.contentFlagged === 1).length;
+    const totalBlocked = generations.filter(g => g.moderationStatus === 'blocked').length;
+    const totalApproved = generations.filter(g => g.moderationStatus === 'approved').length;
+    const pendingReview = generations.filter(g => g.moderationStatus === 'flagged').length;
+    
+    const severityBreakdown: Record<string, number> = {};
+    generations.forEach(g => {
+      if (g.moderationSeverity) {
+        severityBreakdown[g.moderationSeverity] = (severityBreakdown[g.moderationSeverity] || 0) + 1;
+      }
+    });
+    
+    return {
+      totalFlagged,
+      totalBlocked,
+      totalApproved,
+      pendingReview,
+      severityBreakdown,
+    };
   }
 }
 
@@ -228,6 +284,56 @@ export class DatabaseStorage implements IStorage {
     return {
       totalEstimated: parseFloat(result[0]?.totalEstimated as string || '0'),
       totalActual: parseFloat(result[0]?.totalActual as string || '0')
+    };
+  }
+
+  async getFlaggedContent(limit: number = 50): Promise<VideoGeneration[]> {
+    return await db
+      .select()
+      .from(videoGenerations)
+      .where(eq(videoGenerations.contentFlagged, 1))
+      .orderBy(desc(videoGenerations.createdAt))
+      .limit(limit);
+  }
+
+  async getModerationStats(): Promise<{
+    totalFlagged: number;
+    totalBlocked: number;
+    totalApproved: number;
+    pendingReview: number;
+    severityBreakdown: Record<string, number>;
+  }> {
+    const [stats] = await db
+      .select({
+        totalFlagged: sql`COUNT(CASE WHEN content_flagged = 1 THEN 1 END)`,
+        totalBlocked: sql`COUNT(CASE WHEN moderation_status = 'blocked' THEN 1 END)`,
+        totalApproved: sql`COUNT(CASE WHEN moderation_status = 'approved' THEN 1 END)`,
+        pendingReview: sql`COUNT(CASE WHEN moderation_status = 'flagged' THEN 1 END)`,
+      })
+      .from(videoGenerations);
+    
+    const severityResults = await db
+      .select({
+        severity: videoGenerations.moderationSeverity,
+        count: sql`COUNT(*)`
+      })
+      .from(videoGenerations)
+      .where(sql`moderation_severity IS NOT NULL`)
+      .groupBy(videoGenerations.moderationSeverity);
+    
+    const severityBreakdown: Record<string, number> = {};
+    severityResults.forEach(row => {
+      if (row.severity) {
+        severityBreakdown[row.severity] = parseInt(row.count as string);
+      }
+    });
+    
+    return {
+      totalFlagged: parseInt(stats?.totalFlagged as string || '0'),
+      totalBlocked: parseInt(stats?.totalBlocked as string || '0'),
+      totalApproved: parseInt(stats?.totalApproved as string || '0'),
+      pendingReview: parseInt(stats?.pendingReview as string || '0'),
+      severityBreakdown,
     };
   }
 }

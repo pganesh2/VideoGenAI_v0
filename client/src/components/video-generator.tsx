@@ -218,11 +218,14 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="bg-dark-bg border-dark-border">
+                        <SelectItem value="3" className="text-white hover:bg-slate-700">3 seconds</SelectItem>
                         <SelectItem value="5" className="text-white hover:bg-slate-700">5 seconds</SelectItem>
-                        <SelectItem value="10" className="text-white hover:bg-slate-700">10 seconds</SelectItem>
-                        <SelectItem value="30" className="text-white hover:bg-slate-700">30 seconds</SelectItem>
+                        <SelectItem value="8" className="text-white hover:bg-slate-700">8 seconds</SelectItem>
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-amber-400 mt-1">
+                      Note: Video duration is currently limited to 8 seconds by Veo3 AI
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}

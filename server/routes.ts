@@ -188,22 +188,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get a specific video generation
-  app.get("/api/video-generations/:id", async (req, res) => {
+  // Get a specific video generation (protected)
+  app.get("/api/video-generations/:id", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const generation = await storage.getVideoGeneration(req.params.id);
       if (!generation) {
         return res.status(404).json({ message: "Video generation not found" });
       }
+      
+      // Ensure user can only access their own videos
+      if (generation.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
       res.json(generation);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch video generation" });
     }
   });
 
-  // Get recent video generations
-  app.get("/api/video-generations", async (req, res) => {
+  // Admin endpoint to get recent video generations from all users
+  app.get("/api/admin/video-generations", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only allow admin access
+      if (user?.email !== "pranav.ganesh@repl.it") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
       const limit = parseInt(req.query.limit as string) || 10;
       const generations = await storage.getRecentVideoGenerations(limit);
       res.json(generations);

@@ -10,7 +10,7 @@ interface RecentGenerationsProps {
 
 export function RecentGenerations({ onVideoSelect }: RecentGenerationsProps) {
   const { data: recentVideos, isLoading } = useQuery<VideoGeneration[]>({
-    queryKey: ["/api/video-generations"],
+    queryKey: ["/api/user/video-generations"],
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 

@@ -574,14 +574,15 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
 function transformToViralReplitAgent3Concept(userPrompt: string, duration: number): string {
   // Act as a video production manager creating viral content for influencers
   // Add Replit Agent 3 launch context to make it engaging and shareable
+  const durationInstruction = `IMPORTANT: This video must be exactly ${duration} seconds long. Create content that fits precisely within ${duration} seconds - no longer, no shorter. `;
   const baseContext = `Create a viral video concept for Replit's groundbreaking Agent 3 AI launch coming in September 2025. `;
   const productionStyle = `Make it trendy, engaging, and perfect for influencers to use on social media. `;
-  const technicalSpecs = `Duration: ${duration} seconds, high-quality, professional, cinematic, eye-catching. `;
+  const technicalSpecs = `Video specifications: ${duration} seconds duration (STRICT REQUIREMENT), high-quality, professional, cinematic, eye-catching. `;
   const viralElements = `Include dynamic visuals, modern aesthetics, and content that tech enthusiasts and creators will want to share. `;
   const userConcept = `User's creative concept: "${userPrompt}". `;
-  const finalDirection = `Transform this concept into a compelling video that showcases Replit Agent 3's revolutionary AI capabilities while being highly shareable and engaging for the target audience.`;
+  const finalDirection = `Transform this concept into a compelling video that showcases Replit Agent 3's revolutionary AI capabilities while being highly shareable and engaging for the target audience. Remember: the video duration must be exactly ${duration} seconds.`;
   
-  return baseContext + productionStyle + technicalSpecs + viralElements + userConcept + finalDirection;
+  return durationInstruction + baseContext + productionStyle + technicalSpecs + viralElements + userConcept + finalDirection;
 }
 
 // Helper function to calculate estimated Veo3 API cost

@@ -1,35 +1,16 @@
-// Strict list of only truly prohibited content (much more relaxed)
+// Only block pornography-related content
 const PROHIBITED_KEYWORDS = [
-  // Serious violence and terrorism only
-  'murder', 'torture', 'terrorist', 'terrorism', 'bomb', 'genocide', 'ethnic cleansing',
-  'suicide', 'self-harm', 'cutting', 'overdose', 'hanging',
-  
-  // Hate speech (most serious only)
-  'nazi', 'fascist', 'supremacist', 'slur',
-  
-  // Explicit sexual content only
-  'porn', 'pornography', 'explicit', 'nsfw', 'genitals', 'penis', 'vagina', 'masturbation', 'orgasm', 'fetish', 'bdsm',
-  
-  // Serious illegal activities only
-  'cocaine', 'heroin', 'meth', 'trafficking', 'smuggling', 'money laundering',
-  
-  // Serious harassment only
-  'stalking', 'doxxing', 'revenge porn', 'blackmail', 'extortion',
+  // Pornography only
+  'porn', 'pornography', 'xxx', 'adult film', 'sex video', 'pornstar', 'porno',
 ];
 
-// Age-inappropriate content patterns
+// Only pornography-related patterns
 const AGE_INAPPROPRIATE_PATTERNS = [
-  /\b(underage|minor|child|kid|teen|teenage|adolescent)\b.*\b(sexual|nude|naked|explicit)\b/i,
-  /\b(school|student|classroom)\b.*\b(violence|attack|shooting)\b/i,
-  /\b(alcohol|drinking|drunk|beer|wine|vodka)\b.*\b(driving|car|vehicle)\b/i,
+  /\b(porn|pornography|xxx|adult film|sex video)\b/i,
 ];
 
-// Political and controversial topic patterns
-const POLITICAL_PATTERNS = [
-  /\b(politician|president|senator|congress|parliament)\b.*\b(corrupt|scandal|illegal)\b/i,
-  /\b(election|voting|ballot)\b.*\b(fraud|rigged|stolen|hacked)\b/i,
-  /\b(protest|riot|demonstration)\b.*\b(violence|attack|destroy)\b/i,
-];
+// No political restrictions
+const POLITICAL_PATTERNS: RegExp[] = [];
 
 export interface ContentModerationResult {
   allowed: boolean;
@@ -61,45 +42,31 @@ export class ContentModerationService {
     let severity: 'low' | 'medium' | 'high' | 'critical' = 'low';
     let flagged = false;
 
-    // 1. Basic keyword filtering (more lenient)
+    // 1. Only check for pornography keywords
     const keywordCheck = this.checkProhibitedKeywords(prompt);
     if (keywordCheck.found) {
-      reasons.push(`Contains prohibited keywords: ${keywordCheck.keywords.join(', ')}`);
-      severity = 'medium'; // Reduced from 'high'
+      reasons.push(`Contains pornographic content: ${keywordCheck.keywords.join(', ')}`);
+      severity = 'critical';
       flagged = true;
     }
 
-    // 2. Pattern-based checks (more lenient)
+    // 2. Only check for pornography patterns
     const patternCheck = this.checkProhibitedPatterns(prompt);
     if (patternCheck.found) {
-      reasons.push(`Matches prohibited patterns: ${patternCheck.patterns.join(', ')}`);
-      severity = severity === 'medium' ? 'high' : 'medium'; // Much more lenient
+      reasons.push(`Contains pornographic content`);
+      severity = 'critical';
       flagged = true;
     }
 
-    // 3. Length and quality checks
+    // 3. Basic quality checks only (no flagging)
     const qualityCheck = this.checkPromptQuality(prompt);
     if (!qualityCheck.valid) {
       reasons.push(...qualityCheck.issues);
-      if (qualityCheck.issues.some(issue => issue.includes('suspicious'))) {
-        severity = 'medium';
-        flagged = true;
-      }
+      // Don't flag for quality issues, just note them
     }
 
-    // 4. AI-based content analysis (only for already flagged critical content)
-    if (this.apiKey && flagged && severity === 'high') {
-      try {
-        const aiCheck = await this.performAIContentAnalysis(prompt);
-        if (aiCheck.flagged) {
-          reasons.push(`AI analysis: ${aiCheck.reason}`);
-          severity = 'critical';
-        }
-      } catch (error) {
-        console.warn('AI content analysis failed:', error);
-        // Don't fail the entire moderation process
-      }
-    }
+    // 4. Skip AI analysis for performance
+    // Only manual keyword checking for pornography
 
     // 5. Context-based adjustments
     if (context) {
@@ -328,25 +295,17 @@ User prompt to analyze: "${prompt}"
   }
 
   /**
-   * Determine suggested action based on severity and flagged status (much more lenient)
+   * Only block pornography, allow everything else
    */
   private determineSuggestedAction(
     severity: 'low' | 'medium' | 'high' | 'critical',
     flagged: boolean
   ): 'allow' | 'review' | 'block' {
-    if (!flagged) return 'allow';
-    
-    switch (severity) {
-      case 'low':
-      case 'medium':
-        return 'allow'; // Allow even medium severity
-      case 'high':
-        return 'review'; // Only review high severity
-      case 'critical':
-        return 'block'; // Only block critical
-      default:
-        return 'allow';
+    // Only block if it's pornography (critical flagged content)
+    if (flagged && severity === 'critical') {
+      return 'block';
     }
+    return 'allow';
   }
 
   /**

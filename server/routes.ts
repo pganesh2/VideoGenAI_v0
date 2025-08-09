@@ -488,14 +488,16 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
     console.log("✅ Veo3 API response:", JSON.stringify(result, null, 2));
     
     // Poll for completion using the correct structure from documentation
-    if (result.name && !result.done) {
+    if (result.name) {
       console.log("⏳ Polling for video generation completion...");
+      console.log("🔍 Initial result:", JSON.stringify(result, null, 2));
       let operation = result;
       let attempts = 0;
       const maxAttempts = 30; // 5 minutes max
       
-      while (!operation.done && attempts < maxAttempts) {
+      while (attempts < maxAttempts) {
         await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
+        attempts++;
         
         const pollResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/${operation.name}`, {
           headers: {
@@ -503,19 +505,59 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
           }
         });
         
+        console.log(`📡 Poll attempt ${attempts} - Status: ${pollResponse.status}`);
+        
         if (pollResponse.ok) {
           operation = await pollResponse.json();
-          console.log(`🔄 Poll attempt ${attempts + 1}: ${operation.done ? 'completed' : 'still processing'}`);
+          console.log(`🔍 Poll response ${attempts}:`, JSON.stringify(operation, null, 2));
+          
+          // Check if operation is done
+          if (operation.done) {
+            console.log("✅ Operation marked as done!");
+            
+            // Try multiple possible response structures
+            let videoUri = null;
+            
+            // Structure 1: Standard structure
+            if (operation.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri) {
+              videoUri = operation.response.generateVideoResponse.generatedSamples[0].video.uri;
+              console.log("📹 Found video URI in standard structure:", videoUri);
+            }
+            // Structure 2: Alternative structure
+            else if (operation.response?.candidates?.[0]?.video?.uri) {
+              videoUri = operation.response.candidates[0].video.uri;
+              console.log("📹 Found video URI in alternative structure:", videoUri);
+            }
+            // Structure 3: Direct video property
+            else if (operation.response?.video?.uri) {
+              videoUri = operation.response.video.uri;
+              console.log("📹 Found video URI in direct structure:", videoUri);
+            }
+            // Structure 4: Any URI field
+            else if (operation.response?.uri) {
+              videoUri = operation.response.uri;
+              console.log("📹 Found video URI in response.uri:", videoUri);
+            }
+            
+            if (videoUri) {
+              console.log("🎉 Video generation completed successfully! Video URI:", videoUri);
+              return videoUri;
+            } else {
+              console.log("❌ Operation done but no video URI found in response");
+            }
+            break;
+          } else {
+            console.log(`🔄 Poll attempt ${attempts}: still processing`);
+          }
+        } else {
+          console.log(`❌ Poll attempt ${attempts} failed with status ${pollResponse.status}`);
+          const errorText = await pollResponse.text();
+          console.log("❌ Poll error:", errorText);
         }
-        
-        attempts++;
       }
       
-      // Extract video URL from the correct response structure
-      if (operation.done && operation.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri) {
-        const videoUri = operation.response.generateVideoResponse.generatedSamples[0].video.uri;
-        console.log("🎉 Video generation completed successfully! Video URI:", videoUri);
-        return videoUri;
+      if (attempts >= maxAttempts) {
+        console.log("⏰ Max polling attempts reached, operation may still be processing");
       }
     }
     

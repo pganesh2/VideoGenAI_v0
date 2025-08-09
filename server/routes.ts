@@ -6,7 +6,7 @@ import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { contentModerationService, type ContentModerationResult } from "./contentModeration";
+// Content moderation removed
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -427,8 +427,8 @@ async function generateVideoWithVeo3(prompt: string, duration: number, generatio
     // Transform user prompt into viral video concept for Replit Agent 3 launch
     const viralPrompt = transformToViralReplitAgent3Concept(prompt, duration);
     
-    // Get enhanced negative prompt for safety
-    const enhancedNegativePrompt = contentModerationService.getEnhancedNegativePrompt();
+    // Using basic negative prompt without content moderation
+    const enhancedNegativePrompt = "low quality, blurry, distorted, boring, static, unprofessional";
     
     // Create the video generation request using REST API
     const requestBody = {

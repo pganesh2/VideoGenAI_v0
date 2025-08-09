@@ -88,44 +88,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       const validatedData = insertVideoGenerationSchema.parse(inputData);
 
-      // Perform comprehensive content moderation
-      const moderationContext = {
-        userId,
-        userTier: user.subscriptionTier,
-        previousViolations: 0, // TODO: Implement violation tracking
-      };
-      
-      const moderationResult = await contentModerationService.moderateContent(
-        validatedData.prompt, 
-        moderationContext
-      );
-
-      // Block content if flagged as high severity
-      if (!moderationResult.allowed) {
-        // Create a record of the blocked attempt for tracking
-        const blockedGeneration = await storage.createVideoGeneration({
-          ...validatedData,
-          prompt: validatedData.prompt,
-        });
-
-        // Update with moderation results
-        await storage.updateVideoGeneration(blockedGeneration.id, {
-          moderationStatus: "blocked",
-          moderationReasons: JSON.stringify(moderationResult.reasons),
-          moderationSeverity: moderationResult.severity,
-          contentFlagged: 1,
-          moderatedAt: new Date(),
-          status: "failed",
-          errorMessage: "Content blocked due to policy violation",
-        });
-
-        return res.status(400).json({ 
-          message: "Content blocked: This prompt violates our content policy.",
-          reasons: moderationResult.reasons,
-          severity: moderationResult.severity,
-          safeAlternative: moderationResult.safeAlternative,
-        });
-      }
+      // Content moderation disabled - all content allowed
 
       // Enforce hard 30-second limit for all videos
       const MAX_DURATION_SECONDS = 30;
@@ -144,29 +107,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Store original prompt if it needs to be modified for safety
-      let finalPrompt = validatedData.prompt;
-      let originalPrompt = null;
-
-      // Apply safety guidelines to the prompt
-      if (moderationResult.flagged || moderationResult.severity !== 'low') {
-        originalPrompt = validatedData.prompt;
-        finalPrompt = contentModerationService.addSafetyGuidelines(validatedData.prompt);
-      }
-
-      // Create video generation with moderation results
+      // Create video generation without any moderation
       const generation = await storage.createVideoGeneration({
         ...validatedData,
-        prompt: finalPrompt,
+        prompt: validatedData.prompt,
       });
 
-      // Update with moderation results
+      // Mark as approved since moderation is disabled
       await storage.updateVideoGeneration(generation.id, {
-        originalPrompt,
-        moderationStatus: moderationResult.flagged ? "flagged" : "approved",
-        moderationReasons: moderationResult.reasons.length > 0 ? JSON.stringify(moderationResult.reasons) : null,
-        moderationSeverity: moderationResult.severity,
-        contentFlagged: moderationResult.flagged ? 1 : 0,
+        moderationStatus: "approved",
+        moderationReasons: null,
+        moderationSeverity: "low",
+        contentFlagged: 0,
         moderatedAt: new Date(),
       });
       
@@ -286,18 +238,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Perform content moderation check
-      const moderationResult = await contentModerationService.moderateContent(prompt);
-      
-      if (!moderationResult.allowed) {
-        return res.status(400).json({ 
-          valid: false, 
-          message: "This prompt contains content that violates our content policy. Please try a different prompt.",
-          reasons: moderationResult.reasons,
-          safeAlternative: moderationResult.safeAlternative
-        });
-      }
-
+      // All prompts are valid - content blocking disabled
       res.json({ valid: true });
     } catch (error) {
       console.error("Error validating prompt:", error);

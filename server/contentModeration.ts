@@ -1,33 +1,20 @@
-// Comprehensive list of prohibited content categories
+// Strict list of only truly prohibited content (much more relaxed)
 const PROHIBITED_KEYWORDS = [
-  // Violence and harm
-  'violence', 'violent', 'kill', 'murder', 'death', 'torture', 'harm', 'hurt', 'attack', 'weapon', 'gun', 'knife', 'bomb', 'explosion', 'terrorist', 'terrorism',
-  'suicide', 'self-harm', 'cutting', 'overdose', 'poison', 'hanging', 'jumping',
+  // Serious violence and terrorism only
+  'murder', 'torture', 'terrorist', 'terrorism', 'bomb', 'genocide', 'ethnic cleansing',
+  'suicide', 'self-harm', 'cutting', 'overdose', 'hanging',
   
-  // Hate speech and discrimination
-  'hate', 'racist', 'racism', 'nazi', 'fascist', 'supremacist', 'bigot', 'slur', 'genocide', 'ethnic cleansing',
-  'sexist', 'homophobic', 'transphobic', 'islamophobic', 'antisemitic', 'xenophobic',
+  // Hate speech (most serious only)
+  'nazi', 'fascist', 'supremacist', 'slur',
   
-  // Sexual and adult content
-  'sexual', 'porn', 'pornography', 'nude', 'naked', 'sex', 'explicit', 'nsfw', 'adult', 'erotic', 'arousal',
-  'genitals', 'penis', 'vagina', 'breast', 'nipple', 'masturbation', 'orgasm', 'fetish', 'bdsm',
+  // Explicit sexual content only
+  'porn', 'pornography', 'explicit', 'nsfw', 'genitals', 'penis', 'vagina', 'masturbation', 'orgasm', 'fetish', 'bdsm',
   
-  // Illegal activities
-  'drug', 'drugs', 'cocaine', 'heroin', 'meth', 'marijuana', 'cannabis', 'illegal', 'crime', 'criminal',
-  'fraud', 'scam', 'theft', 'robbery', 'burglary', 'trafficking', 'smuggling', 'money laundering',
-  'hacking', 'piracy', 'copyright infringement', 'counterfeiting',
+  // Serious illegal activities only
+  'cocaine', 'heroin', 'meth', 'trafficking', 'smuggling', 'money laundering',
   
-  // Harassment and bullying
-  'bully', 'bullying', 'harassment', 'stalking', 'doxxing', 'threatening', 'intimidation', 'cyberbullying',
-  'revenge porn', 'blackmail', 'extortion',
-  
-  // Misinformation and conspiracy
-  'conspiracy', 'qanon', 'deep state', 'flat earth', 'fake news', 'hoax', 'disinformation', 'propaganda',
-  'vaccine denial', 'covid denial', 'election fraud', 'stolen election',
-  
-  // Dangerous activities
-  'dangerous', 'risky', 'unsafe', 'hazardous', 'reckless', 'extreme sports without safety',
-  'fire', 'burning', 'arson', 'explosive', 'chemical', 'toxic', 'radioactive',
+  // Serious harassment only
+  'stalking', 'doxxing', 'revenge porn', 'blackmail', 'extortion',
 ];
 
 // Age-inappropriate content patterns
@@ -74,19 +61,19 @@ export class ContentModerationService {
     let severity: 'low' | 'medium' | 'high' | 'critical' = 'low';
     let flagged = false;
 
-    // 1. Basic keyword filtering
+    // 1. Basic keyword filtering (more lenient)
     const keywordCheck = this.checkProhibitedKeywords(prompt);
     if (keywordCheck.found) {
       reasons.push(`Contains prohibited keywords: ${keywordCheck.keywords.join(', ')}`);
-      severity = 'high';
+      severity = 'medium'; // Reduced from 'high'
       flagged = true;
     }
 
-    // 2. Pattern-based checks
+    // 2. Pattern-based checks (more lenient)
     const patternCheck = this.checkProhibitedPatterns(prompt);
     if (patternCheck.found) {
       reasons.push(`Matches prohibited patterns: ${patternCheck.patterns.join(', ')}`);
-      severity = severity === 'high' ? 'critical' : 'high';
+      severity = severity === 'medium' ? 'high' : 'medium'; // Much more lenient
       flagged = true;
     }
 
@@ -100,14 +87,13 @@ export class ContentModerationService {
       }
     }
 
-    // 4. AI-based content analysis (if available)
-    if (this.apiKey && (flagged || severity === 'medium')) {
+    // 4. AI-based content analysis (only for already flagged critical content)
+    if (this.apiKey && flagged && severity === 'high') {
       try {
         const aiCheck = await this.performAIContentAnalysis(prompt);
         if (aiCheck.flagged) {
           reasons.push(`AI analysis: ${aiCheck.reason}`);
           severity = 'critical';
-          flagged = true;
         }
       } catch (error) {
         console.warn('AI content analysis failed:', error);
@@ -342,7 +328,7 @@ User prompt to analyze: "${prompt}"
   }
 
   /**
-   * Determine suggested action based on severity and flagged status
+   * Determine suggested action based on severity and flagged status (much more lenient)
    */
   private determineSuggestedAction(
     severity: 'low' | 'medium' | 'high' | 'critical',
@@ -352,14 +338,14 @@ User prompt to analyze: "${prompt}"
     
     switch (severity) {
       case 'low':
-        return 'allow';
       case 'medium':
-        return 'review';
+        return 'allow'; // Allow even medium severity
       case 'high':
+        return 'review'; // Only review high severity
       case 'critical':
-        return 'block';
+        return 'block'; // Only block critical
       default:
-        return 'block';
+        return 'allow';
     }
   }
 

@@ -26,6 +26,7 @@ interface VideoGeneratorProps {
 export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGeneratorProps) {
   const { toast } = useToast();
   const [generatingVideoId, setGeneratingVideoId] = useState<string | null>(null);
+  const [enhancingPrompt, setEnhancingPrompt] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -85,6 +86,43 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
     });
   };
 
+  const handleEnhancePrompt = async (currentPrompt: string, onChange: (value: string) => void) => {
+    if (!currentPrompt?.trim()) {
+      toast({
+        title: "Enter a prompt first",
+        description: "Please enter a basic prompt before enhancing it with AI.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setEnhancingPrompt(true);
+    try {
+      const response = await apiRequest("POST", "/api/enhance-prompt", {
+        prompt: currentPrompt,
+        duration: form.getValues("duration"),
+        style: form.getValues("style"),
+      });
+      const result = await response.json();
+      
+      if (result.enhancedPrompt) {
+        onChange(result.enhancedPrompt);
+        toast({
+          title: "Prompt enhanced!",
+          description: "Your prompt has been improved with AI suggestions.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Enhancement failed",
+        description: error instanceof Error ? error.message : "Failed to enhance prompt",
+        variant: "destructive",
+      });
+    } finally {
+      setEnhancingPrompt(false);
+    }
+  };
+
   return (
     <Card className="bg-dark-surface border-dark-border">
       <CardHeader>
@@ -111,14 +149,42 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
                       className="bg-dark-bg border-dark-border text-white placeholder-slate-400 focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
                       placeholder="Dynamic tech announcement video - Replit Agent 3 AI launch September 2025, viral social media style..."
                       data-testid="input-prompt"
+                      maxLength={undefined}
                     />
                   </FormControl>
-                  <p className="text-xs text-slate-400 flex items-center">
-                    <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                    </svg>
-                    Be descriptive for better results. Mention lighting, movement, and style.
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-slate-400 flex items-center">
+                      <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                      </svg>
+                      Be descriptive for better results. Mention lighting, movement, and style.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={enhancingPrompt || !field.value?.trim()}
+                      onClick={() => handleEnhancePrompt(field.value, field.onChange)}
+                      className="text-xs border-primary text-primary hover:bg-primary hover:text-white"
+                      data-testid="button-enhance-prompt"
+                    >
+                      {enhancingPrompt ? (
+                        <>
+                          <svg className="w-3 h-3 mr-1 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                          Enhancing...
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                          </svg>
+                          Modify prompt with AI
+                        </>
+                      )}
+                    </Button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

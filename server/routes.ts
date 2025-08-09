@@ -248,6 +248,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhance prompt with AI using Gemini 2.5
+  app.post("/api/enhance-prompt", isAuthenticated, async (req: any, res) => {
+    try {
+      const { prompt, duration, style } = req.body;
+      
+      if (!prompt || prompt.trim().length < 5) {
+        return res.status(400).json({ 
+          message: "Please provide a prompt with at least 5 characters" 
+        });
+      }
+
+      const enhancedPrompt = await enhancePromptWithGemini(prompt, duration || 5, style || "realistic");
+      
+      res.json({ enhancedPrompt });
+    } catch (error) {
+      console.error("Error enhancing prompt:", error);
+      res.status(500).json({ message: "Failed to enhance prompt" });
+    }
+  });
+
   // Public endpoint to check if prompt can be generated (for landing page)
   app.post("/api/check-prompt", async (req, res) => {
     try {
@@ -612,5 +632,94 @@ async function logApiCost(costData: {
   } catch (error) {
     console.error("❌ Failed to log API cost:", error);
     // Don't throw error - cost logging failure shouldn't stop video generation
+  }
+}
+
+// Enhance prompt with Gemini 2.5 for better video generation
+async function enhancePromptWithGemini(userPrompt: string, duration: number, style: string): Promise<string> {
+  const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
+  
+  if (!apiKey) {
+    throw new Error("Google API key is required for prompt enhancement.");
+  }
+
+  try {
+    const enhancementPrompt = `
+You are a professional video script writer and director specializing in viral social media content. Your task is to take a basic user prompt and transform it into a detailed, professional video generation script.
+
+User's basic prompt: "${userPrompt}"
+Video duration: ${duration} seconds
+Video style: ${style}
+
+Create an enhanced prompt that includes:
+1. Detailed visual descriptions
+2. Camera movements and angles
+3. Lighting and color specifications
+4. Specific timing and pacing for ${duration} seconds
+5. Modern, trendy elements that will make it viral
+6. Professional cinematography terms
+
+Respond with ONLY a JSON object in this exact format:
+{
+  "enhancedPrompt": "your detailed enhanced prompt here",
+  "visualElements": ["list of key visual elements"],
+  "cameraWork": "camera movement description",
+  "timing": "pacing and timing breakdown for ${duration} seconds"
+}
+
+Make sure the enhanced prompt is significantly more detailed and professional than the original, focusing on creating viral, engaging content that works perfectly for ${duration} seconds of video.
+`;
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': apiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: enhancementPrompt
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.8,
+          candidateCount: 1,
+          maxOutputTokens: 2048,
+        }
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Gemini API error: ${response.status}`);
+    }
+
+    const result = await response.json();
+    const responseText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+    
+    if (!responseText) {
+      throw new Error('Empty response from Gemini API');
+    }
+    
+    // Clean up the response text to extract JSON
+    let cleanedResponse = responseText.trim();
+    if (cleanedResponse.startsWith('```json')) {
+      cleanedResponse = cleanedResponse.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+    } else if (cleanedResponse.startsWith('```')) {
+      cleanedResponse = cleanedResponse.replace(/^```\s*/, '').replace(/\s*```$/, '');
+    }
+    
+    try {
+      const enhancement = JSON.parse(cleanedResponse);
+      return enhancement.enhancedPrompt || userPrompt; // Fall back to original if parsing fails
+    } catch (parseError) {
+      console.warn('Failed to parse Gemini enhancement response, using original prompt:', parseError);
+      return userPrompt;
+    }
+    
+  } catch (error) {
+    console.warn('Gemini prompt enhancement failed:', error);
+    // Return original prompt if enhancement fails
+    return userPrompt;
   }
 }

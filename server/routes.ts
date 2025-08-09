@@ -248,7 +248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhance prompt with AI using Gemini 2.5
+  // Enhance prompt with AI using Gemini 1.5
   app.post("/api/enhance-prompt", isAuthenticated, async (req: any, res) => {
     try {
       const { prompt, duration, style } = req.body;
@@ -259,12 +259,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      console.log(`🎯 Enhancing prompt: "${prompt.substring(0, 50)}..." with duration: ${duration}s, style: ${style}`);
+      
       const enhancedPrompt = await enhancePromptWithGemini(prompt, duration || 5, style || "realistic");
       
+      console.log(`✅ Enhanced prompt: "${enhancedPrompt.substring(0, 100)}..."`);
       res.json({ enhancedPrompt });
     } catch (error) {
-      console.error("Error enhancing prompt:", error);
-      res.status(500).json({ message: "Failed to enhance prompt" });
+      console.error("❌ Error enhancing prompt:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to enhance prompt";
+      res.status(500).json({ 
+        message: errorMessage,
+        originalPrompt: req.body.prompt // Return original prompt as fallback
+      });
     }
   });
 
@@ -670,7 +677,7 @@ Respond with ONLY a JSON object in this exact format:
 Make sure the enhanced prompt is significantly more detailed and professional than the original, focusing on creating viral, engaging content that works perfectly for ${duration} seconds of video.
 `;
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`, {
       method: 'POST',
       headers: {
         'x-goog-api-key': apiKey,
@@ -690,8 +697,20 @@ Make sure the enhanced prompt is significantly more detailed and professional th
       })
     });
 
+    console.log('🔍 Gemini API response status:', response.status);
+    console.log('🔍 Gemini API response headers:', response.headers.get('content-type'));
+
     if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status}`);
+      const errorText = await response.text();
+      console.error('❌ Gemini API error response:', errorText);
+      throw new Error(`Gemini API error: ${response.status} - ${errorText}`);
+    }
+
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const responseText = await response.text();
+      console.error('❌ Non-JSON response from Gemini API:', responseText.substring(0, 200));
+      throw new Error('Gemini API returned non-JSON response');
     }
 
     const result = await response.json();

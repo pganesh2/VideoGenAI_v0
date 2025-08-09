@@ -103,19 +103,30 @@ export function VideoGenerator({ onVideoGenerated, initialPrompt }: VideoGenerat
         duration: form.getValues("duration"),
         style: form.getValues("style"),
       });
+      
       const result = await response.json();
       
-      if (result.enhancedPrompt) {
+      if (result.enhancedPrompt && result.enhancedPrompt !== currentPrompt) {
         onChange(result.enhancedPrompt);
         toast({
           title: "Prompt enhanced!",
           description: "Your prompt has been improved with AI suggestions.",
         });
+      } else if (result.originalPrompt) {
+        // Enhancement failed but we got the original back
+        toast({
+          title: "Enhancement unavailable",
+          description: "AI enhancement is temporarily unavailable. Your original prompt is ready to use.",
+          variant: "default",
+        });
+      } else {
+        throw new Error("No enhanced prompt received");
       }
     } catch (error) {
+      console.error("Prompt enhancement error:", error);
       toast({
         title: "Enhancement failed",
-        description: error instanceof Error ? error.message : "Failed to enhance prompt",
+        description: "AI enhancement is temporarily unavailable. Your current prompt will work fine as-is.",
         variant: "destructive",
       });
     } finally {
